@@ -2,6 +2,8 @@
 
 namespace Sunnysideup\ClassNameFixer;
 
+use Throwable;
+use Exception;
 use Page;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\CMS\Model\SiteTreeLink;
@@ -494,7 +496,7 @@ class ClassNameFixer extends BuildTask
             }
             try {
                 $tableName = $this->dataObjectSchema->tableName($fqcn);
-            } catch (\Throwable $e) {
+            } catch (Throwable) {
                 continue;
             }
             if ($tableName) {
@@ -506,8 +508,8 @@ class ClassNameFixer extends BuildTask
 
     protected function buildWhereClause(string $fieldName): string
     {
-        $escapedClasses = array_map('addslashes', array_keys($this->listOfAllClasses));
-        return '"' . $fieldName . '" NOT IN (\'' . implode("', '", $escapedClasses) . '\')';
+        $escapedClasses = array_map(addslashes(...), array_keys($this->listOfAllClasses));
+        return '"' . $fieldName . '" NOT IN (\'' . implode("', '", $escapedClasses) . "')";
     }
 
     protected function bestClassName(string $objectClassName, string $tableName, string $fieldName): string
@@ -629,7 +631,7 @@ class ClassNameFixer extends BuildTask
                     }
 
                     // (A) Suspicious detection only applies to backslash values.
-                    if (strpos($value, '\\') === false) {
+                    if (!str_contains($value, '\\')) {
                         continue;
                     }
 
@@ -747,7 +749,7 @@ class ClassNameFixer extends BuildTask
             return;
         }
 
-        if (empty($params)) {
+        if ($params === []) {
             DB::query($sql);
         } else {
             DB::prepared_query($sql, $params);
@@ -762,7 +764,7 @@ class ClassNameFixer extends BuildTask
 
         try {
             DB::query('ALTER TABLE "' . $tableName . '" MODIFY "ClassName" VARCHAR(255)');
-        } catch (\Exception $e) {
+        } catch (Exception) {
             // Silently skip
         }
     }
@@ -773,7 +775,7 @@ class ClassNameFixer extends BuildTask
 
     public function flushNow(string $message = '', ?string $type = ''): void
     {
-        if (null === $this->output) {
+        if (!$this->output instanceof PolyOutput) {
             return;
         }
 
@@ -904,9 +906,7 @@ class ClassNameFixer extends BuildTask
     {
         if (null === $this->_schema) {
             $this->_schema = DB::get_schema();
-            $this->_schema->schemaUpdate(function () {
-                return true;
-            });
+            $this->_schema->schemaUpdate(fn() => true);
         }
 
         return $this->_schema;
