@@ -1,15 +1,13 @@
 # TL;DR
 
-run
+Run (dry run is the default):
 
 ```shell
-vendor/bin/sake sake dev/tasks/check-class-names --dryrun=1
+vendor/bin/sake tasks:check-class-names
 ```
 
-To try it out, and run:
+To apply the changes, run:
 
 ```shell
-vendor/bin/sake sake dev/tasks/check-class-names --forreal=1
+vendor/bin/sake tasks:check-class-names --for-real
 ```
-
-To apply.
