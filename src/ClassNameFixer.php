@@ -2,6 +2,11 @@
 
 namespace Sunnysideup\ClassNameFixer;
 
+use Symfony\Component\Console\Input\InputInterface;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Command\Command;
+use Throwable;
+use Exception;
 use Page;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\CMS\Model\SiteTreeLink;
@@ -36,11 +41,11 @@ use SilverStripe\ORM\DB;
  */
 class ClassNameFixer extends BuildTask
 {
-    private static $segment = 'check-class-names';
+    protected static string $commandName = 'check-class-names';
 
-    protected $title = 'Check all tables for valid class names (Bulk Update)';
+    protected string $title = 'Check all tables for valid class names (Bulk Update)';
 
-    protected $description = 'Check all tables for valid class names and resolve errors via bulk value-to-value updates.';
+    protected static string $description = 'Check all tables for valid class names and resolve errors via bulk value-to-value updates.';
 
     private static $is_enabled = true;
 
@@ -93,13 +98,12 @@ class ClassNameFixer extends BuildTask
      * @param HTTPRequest $request
      * @return void
      */
-    public function run($request)
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
         $verbosity = $request?->getVar('verbosity');
         if ($verbosity !== null && $verbosity !== '') {
             $this->verbose = (string) $verbosity;
         }
-
         // Default is a dry run. for-real=1 flips it; dry-run=1 always wins.
         if ($request?->getVar('for-real')) {
             $this->dryRun = false;
@@ -107,13 +111,10 @@ class ClassNameFixer extends BuildTask
         if ($request?->getVar('dry-run')) {
             $this->dryRun = true;
         }
-
         $this->announceRunMode();
         $this->loadKnownClasses();
         $this->loadDbTables();
-
         $this->dataObjectSchema = Injector::inst()->get(DataObjectSchema::class);
-
         $objectClassNames = array_keys($this->listOfAllClasses);
         foreach ($objectClassNames as $objectClassName) {
             if (count($this->onlyRunFor) && !in_array($objectClassName, $this->onlyRunFor, true)) {
@@ -123,6 +124,7 @@ class ClassNameFixer extends BuildTask
         }
         $this->findSuspiciousClassNames();
         $this->reportSlowest();
+        return Command::SUCCESS;
     }
 
     // ----------------------------------------------------------------
@@ -463,7 +465,7 @@ class ClassNameFixer extends BuildTask
             }
             try {
                 $tableName = $this->dataObjectSchema->tableName($fqcn);
-            } catch (\Throwable $e) {
+            } catch (Throwable) {
                 continue;
             }
             if ($tableName) {
@@ -475,8 +477,8 @@ class ClassNameFixer extends BuildTask
 
     protected function buildWhereClause(string $fieldName): string
     {
-        $escapedClasses = array_map('addslashes', array_keys($this->listOfAllClasses));
-        return '"' . $fieldName . '" NOT IN (\'' . implode("', '", $escapedClasses) . '\')';
+        $escapedClasses = array_map(addslashes(...), array_keys($this->listOfAllClasses));
+        return '"' . $fieldName . '" NOT IN (\'' . implode("', '", $escapedClasses) . "')";
     }
 
     protected function bestClassName(string $objectClassName, string $tableName, string $fieldName): string
@@ -598,7 +600,7 @@ class ClassNameFixer extends BuildTask
                     }
 
                     // (A) Suspicious detection only applies to backslash values.
-                    if (strpos($value, '\\') === false) {
+                    if (!str_contains($value, '\\')) {
                         continue;
                     }
 
@@ -716,7 +718,7 @@ class ClassNameFixer extends BuildTask
             return;
         }
 
-        if (empty($params)) {
+        if ($params === []) {
             DB::query($sql);
         } else {
             DB::prepared_query($sql, $params);
@@ -731,7 +733,7 @@ class ClassNameFixer extends BuildTask
 
         try {
             DB::query('ALTER TABLE "' . $tableName . '" MODIFY "ClassName" VARCHAR(255)');
-        } catch (\Exception $e) {
+        } catch (Exception) {
             // Silently skip
         }
     }
@@ -850,9 +852,7 @@ class ClassNameFixer extends BuildTask
     {
         if (null === $this->_schema) {
             $this->_schema = DB::get_schema();
-            $this->_schema->schemaUpdate(function () {
-                return true;
-            });
+            $this->_schema->schemaUpdate(fn() => true);
         }
 
         return $this->_schema;
