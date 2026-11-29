@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\ClassNameFixer;
 
+use DNADesign\Elemental\Models\ElementalArea;
 use Throwable;
 use Exception;
 use Page;
@@ -83,7 +84,7 @@ class ClassNameFixer extends BuildTask
     protected array $renameMap = [];
 
     private static $other_fields_to_check = [
-        'DNADesign\\Elemental\\Models\\ElementalArea' => [
+        ElementalArea::class => [
             'OwnerClassName',
         ],
         SiteTreeLink::class => [
