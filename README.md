@@ -8,11 +8,19 @@
 [![License](https://poser.pugx.org/sunnysideup/classname-fixer/license)](https://packagist.org/packages/sunnysideup/classname-fixer)
 [![Monthly Downloads](https://poser.pugx.org/sunnysideup/classname-fixer/d/monthly)](https://packagist.org/packages/sunnysideup/classname-fixer)
 
-## Documentation
+## TL;DR
 
--   [Developer Docs](docs/en/INDEX.md)
--   [User Guide](docs/en/userguide.md)
--   [API Docs](http://docs.ssmods.com/sunnysideup/classname-fixer/classes.xhtml)
+Run (dry run is the default):
+
+```shell
+vendor/bin/sake tasks:check-class-names
+```
+
+To apply the changes, run:
+
+```shell
+vendor/bin/sake tasks:check-class-names --for-real
+```
 
 ## Requirements
 
